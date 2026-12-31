@@ -1,11 +1,11 @@
 // 全ラボを v86 の上に作り、「始めは未達成」「答えを流すと全部達成」を確かめる。
 // 使い方: node test/labs.test.mjs [ラボの id ...]
-import { labs } from "../public/js/labs.js";
+import { loadLabs } from "../public/js/content.js";
 import { Network } from "../public/js/network.js";
 import { restore } from "./machine.mjs";
 
 const ids = process.argv.slice(2);
-const targets = labs.filter(lab => lab.checks.length && (!ids.length || ids.includes(lab.id)));
+const targets = (await loadLabs()).filter(lab => lab.checks.length && (!ids.length || ids.includes(lab.id)));
 let failures = 0;
 const report = (ok, text) => { console.log(`${ok ? "OK  " : "FAIL"} ${text}`); if (!ok) failures++; };
 

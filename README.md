@@ -1,4 +1,4 @@
-# ネットワーク勉強会（ブラウザ版）
+# Network Lab
 
 https://tera911.github.io/network-workshop-web/
 
@@ -62,6 +62,16 @@ sequenceDiagram
   W-->>UI: 端末に表示し、図の上でパケットを動かす
 ```
 
+## 文章を直す
+
+画面の文章は `public/content/` の Markdown です。`node serve.mjs` で開いておくと、保存したときに画面へ反映されます。
+書き方は [public/content/README.md](public/content/README.md) にあります。
+
+## 書体
+
+本文は UD フォントの BIZ UDPGothic、等幅の日本語は BIZ UDGothic です。Google Fonts から読み込みます。
+読み込めない環境では、PC に入っている書体で表示します。
+
 ## 使い方
 
 ```sh
@@ -77,7 +87,7 @@ node serve.mjs 8000 "$(tailscale ip -4)"   # Tailscale でつながる端末か�
 - 「最初からやり直す」で、いつでも始めの状態に戻る
 - 端末は `Alt`＋`1`〜`9` で番号のタブへ、`Alt`＋`←` `→` で隣のタブへ切り替わる（Mac は `Option`）
 - 「CPU とメモリ」にチェックを入れると、機器ごとの使用量が図の上に出る。1.5 秒おきに更新する
-- Day 1〜9 とシナリオ 1 は、初めて開いたときに導入が出る。「導入を読み直す」でいつでも開ける
+- Day 1〜9 とシナリオ 1 は、初めて開いたときに Introduction が出る。「Introduction を読み直す」でいつでも開ける
 - 手順の「結果の読み方」に、出力の意味と、次の手順で何をするかの理由を書いてある
 
 「機器の外」の CPU は、画面を更新するための処理と Linux 自身の処理です。
@@ -93,7 +103,7 @@ Safari では時刻の刻みが粗いため、CPU の値は目安になります
 
 ### GitHub Pages で公開する
 
-`main` に push すると、`.github/workflows/pages.yml` が `public/` を公開します。
+`main` に push すると、`.github/workflows/pages.yml` が文章の書き間違いを調べてから `public/` を公開します。
 リポジトリの Settings → Pages で、Source を「GitHub Actions」にしておきます。
 
 ## 制限
@@ -132,6 +142,7 @@ node image/licenses.mjs https://github.com/tera911/network-workshop-web/releases
 ## 試験
 
 ```sh
+node test/content.mjs                # 文章の書き間違い。公開の前にも自動で実行する
 node test/labs.test.mjs              # 全ラボ。始めは未達成、答えを入れると全達成になることを確かめる
 node test/labs.test.mjs day4 day5    # 選んだラボだけ
 ```
@@ -147,13 +158,17 @@ playwright-cli run-code --filename=test/browser.js
 
 | 場所 | 役割 |
 |---|---|
-| `public/index.html`、`home.css`、`js/home.js` | 最初のページ。ラボの一覧は `labs.js` から作る |
+| `public/index.html`、`home.css`、`js/home.js` | 最初のページ。文章は `content/home.md` |
 | `public/lab.html` | 実習の画面 |
-| `public/js/labs.js` | ラボの定義（構成、手順、判定、答え）。教材を直すときはここ |
-| `public/js/intros.js` | 実習の前に読む導入の内容。表示は `intro.js`、図の部品は `figure.js` |
+| `public/content/` | 画面の文章（最初のページ、Introduction、手順）。直し方は `public/content/README.md` |
+| `public/js/labs.js` | ラボの定義（構成、判定、答え） |
+| `public/js/figures.js` | Introduction の図。部品は `figure.js`、Introduction の表示は `intro.js` |
+| `public/js/markdown.js`、`content.js` | 文章を読み取り、ラボの定義と図に合わせる |
+| `serve.mjs`、`dev/` | 手元での配信と、保存した文章の反映 |
 | `public/js/network.js` | 機器と配線を作る |
 | `public/js/traffic.js`、`packet.js` | パケットの解読、破棄の検出と理由 |
 | `public/js/topology.js`、`terminal.js`、`app.js` | 図、端末、画面全体 |
+| `public/js/boot-log.js` | 読み込みと配線の進み具合の表示 |
 | `public/js/vm.js`、`worker.js`、`machine.js` | Linux とのやり取り |
 | `image/` | Linux のイメージと、機器の端末・パケットを中継する `agent.c`、ソースを集める `sources.sh`、ライセンスのページを作る `licenses.mjs` |
 

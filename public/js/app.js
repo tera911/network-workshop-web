@@ -1,11 +1,11 @@
-import { labs } from "./labs.js";
+import { loadLabs } from "./content.js";
 import { LabVM } from "./vm.js";
 import { Network } from "./network.js";
 import { Topology } from "./topology.js";
 import { Traffic } from "./traffic.js";
 import { Terminal } from "./terminal.js";
 import { Intro } from "./intro.js";
-import { intros } from "./intros.js";
+import { BootLog } from "./boot-log.js";
 
 const $ = id => document.getElementById(id);
 const PROGRESS_KEY = "network-workshop-passed";
@@ -15,7 +15,7 @@ const REFRESH_MS = 1500;
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 const vm = new LabVM({ send: bytes => worker.postMessage({ type: "input", bytes }) });
 const editing = { connecting: false, first: null };
-let lab, network, traffic, terminals = [], active = null, selected = null, busy = true, whenReady;
+let labs = [], lab, network, traffic, terminals = [], active = null, selected = null, busy = true, whenReady;
 
 const topology = new Topology($("diagram"), {
   onSelectNode: node => (editing.connecting ? pickEnd(node) : selectNode(node.name)),
@@ -35,20 +35,12 @@ function setStatus(text, isError = false) {
   $("status").classList.toggle("error", isError);
 }
 
-function showLoading(text, value) {
-  $("loading").hidden = !text;
-  intro.setStatus(text ?? "実習の準備ができました");
-  if (!text) return;
-  $("loading-text").textContent = text;
-  if (value === undefined) $("loading-bar").removeAttribute("value");
-  else $("loading-bar").value = value;
-}
-
 const intro = new Intro($("intro"), { onClose: () => { for (const id of ["lesson", "stage", "console", "side"]) $(id).inert = false; $("lesson").focus(); } });
+const bootLog = new BootLog($("loading"), { onStep: text => intro.setStatus(text) });
 
 function openIntro() {
   for (const id of ["lesson", "stage", "console", "side"]) $(id).inert = true;
-  intro.open(lab.title, intros[lab.id]);
+  intro.open(lab.title, lab.intro);
 }
 
 const passedLabs = () => new Set(JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "[]"));
@@ -59,8 +51,9 @@ worker.onmessage = ({ data }) => {
   if (data.type === "output") vm.receive(data.bytes);
   if (data.type === "progress") {
     const mb = bytes => (bytes / 1e6).toFixed(0);
-    showLoading(`Linux を読み込んでいます（${mb(data.loaded)}${data.total ? ` / ${mb(data.total)}` : ""} MB）`, data.total ? data.loaded / data.total : undefined);
+    bootLog.update(`Linux を読み込んでいます（${mb(data.loaded)}${data.total ? ` / ${mb(data.total)}` : ""} MB）`);
   }
+  if (data.type === "downloaded") bootLog.step("Linux を起動しています");
   if (data.type === "ready") { vm.clear(); whenReady(); }
   if (data.type === "error") fail(data.message);
 };
@@ -68,7 +61,8 @@ worker.onerror = event => fail(event.message || "Linux を動かす処理が止�
 vm.onPacket = capture => traffic?.push(capture);
 
 function fail(message) {
-  showLoading(null);
+  bootLog.fail();
+  intro.setStatus(message);
   setStatus(`${message}。ページを読み込み直してください`, true);
 }
 
@@ -90,27 +84,34 @@ async function openLab(id, { solved = false, first = false } = {}) {
   renderInspector();
   renderLesson();
   setStatus("");
-  if (intros[lab.id] && !intro.seen(lab.title)) openIntro();
+  if (lab.intro.length && !intro.seen(lab.title)) openIntro();
   else intro.close();
-  if (!first) showLoading("Linux を最初の状態に戻しています");
+  if (!first) bootLog.clear();
+  bootLog.step(first ? "Linux を読み込んでいます" : "Linux を最初の状態に戻しています");
   const ready = new Promise(resolve => { whenReady = resolve; });
   worker.postMessage({ type: first ? "start" : "reset" });
   await ready;
   try {
     await vm.run("", `date -s @${Math.floor(Date.now() / 1000)}`);
-    showLoading("機器を並べて配線しています");
     network = new Network(vm);
-    await network.build(lab);
-    if (solved) { await network.apply(lab.solution); await network.refresh(); }
+    await network.build(lab, showBuild);
+    if (solved) { bootLog.step("答えを設定しています"); await network.apply(lab.solution); await network.refresh(); }
     traffic = new Traffic(network, { onHop, onTunnel, onDrop });
     topology.show(network, { whole: lab.editable });
-    showLoading(null);
+    bootLog.close();
+    intro.setStatus("実習の準備ができました");
     setStatus(solved ? "答えを設定しました" : "");
     busy = false;
   } catch (error) {
     fail(error.message);
   }
   $("lab").disabled = $("reset").disabled = false;
+}
+
+const BUILD_STEPS = { nodes: "機器を作っています", links: "線をつないでいます", setup: "最初の設定を入れています" };
+function showBuild(kind, done, total) {
+  const text = `${BUILD_STEPS[kind]}（${done} / ${total}）`;
+  if (done === 0) bootLog.step(text); else bootLog.update(text);
 }
 
 // 図の IP アドレスを今の状態に合わせる
@@ -144,8 +145,8 @@ async function renderUsage(current) {
 
 function renderLesson() {
   const children = [el("h2", { textContent: lab.title }), el("p", { className: "goal", textContent: lab.goal }), el("div", { className: "concept", innerHTML: lab.concept })];
-  if (intros[lab.id]) {
-    const button = el("button", { type: "button", textContent: "導入を読み直す" });
+  if (lab.intro.length) {
+    const button = el("button", { type: "button", textContent: "Introduction を読み直す" });
     button.addEventListener("click", openIntro);
     children.push(button);
   }
@@ -157,14 +158,15 @@ function renderLesson() {
 }
 
 function renderStep(step) {
-  const item = el("li", { className: "step" }, el("h3", { textContent: step.title }), el("p", { innerHTML: step.body }));
+  const item = el("li", { className: "step" }, el("h3", { textContent: step.title }), el("div", { innerHTML: step.body }));
+  item.dataset.source = `${lab.file}:${step.line}`;
   let previous;
   for (const [node, command] of step.commands) {
     if (node !== previous) item.append(el("p", { className: "command-node", textContent: `${node} で実行` }));
     previous = node;
     item.append(commandButton(node, command));
   }
-  if (step.after) item.append(el("div", { className: "after", innerHTML: `<h4>結果の読み方</h4><p>${step.after}</p>` }));
+  if (step.after) item.append(el("div", { className: "after", innerHTML: `<h4>結果の読み方</h4>${step.after}` }));
   return item;
 }
 
@@ -381,7 +383,7 @@ function clearPackets() {
 /* 機器の状態 */
 
 const SECTIONS = [
-  ["IP アドレス", "ip -br -4 addr"], ["経路", "ip route"], ["ARP の表", "ip neigh"], ["ブリッジ", "bridge link"],
+  ["IP アドレス", "ip -br -4 addr"], ["経路", "ip route"], ["ARP テーブル", "ip neigh"], ["ブリッジ", "bridge link"],
   ["NAT とファイアウォール", "nft list ruleset"], ["WireGuard", "wg show 2>/dev/null"], ["OSPF のネイバー", "pidof ospfd >/dev/null && vtysh -c 'show ip ospf neighbor'"],
 ];
 
@@ -489,5 +491,25 @@ for (const button of document.querySelectorAll("[data-add]")) button.addEventLis
 $("connect").addEventListener("click", () => setConnecting(!editing.connecting));
 $("remove").addEventListener("click", removeSelected);
 
-renderLabOptions();
-openLab(location.hash.slice(1), { first: true });
+// 書体が後から届くと 1 文字の幅が変わることがある
+document.fonts.addEventListener("loadingdone", () => { for (const terminal of terminals) terminal.view.fit(); });
+
+// 手元で文章を直したとき、Linux と端末はそのままで、文章だけを差し替える
+addEventListener("content-changed", async () => {
+  labs = await loadLabs();
+  lab = labs.find(item => item.id === lab.id);
+  const { scrollTop } = $("lesson");
+  renderLabOptions();
+  renderLesson();
+  $("lesson").scrollTop = scrollTop;
+  if (intro.isOpen) intro.update(lab.title, lab.intro);
+});
+
+try {
+  bootLog.step("教材を読み込んでいます");
+  labs = await loadLabs();
+  renderLabOptions();
+  openLab(location.hash.slice(1), { first: true });
+} catch (error) {
+  fail(error.message);
+}

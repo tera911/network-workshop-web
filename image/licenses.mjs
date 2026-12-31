@@ -33,7 +33,10 @@ writeFileSync(`${published}/index.html`, `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ライセンスとソース | ネットワーク勉強会</title>
+<title>ライセンスとソース | Network Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;display=swap" media="print" onload="this.media='all'">
 <style>
 body { max-width: 1000px; margin: 0 auto; padding: 24px 16px 60px; background: #f8fafa; color: #15242d; font: 15px/1.8 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; }
 h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 32px; }
@@ -48,7 +51,7 @@ td:nth-child(n+4) { white-space: nowrap; }
 <h1>ライセンスとソース</h1>
 <p>この教材は、ブラウザの中で Linux を動かすために、次のソフトを同梱しています。それぞれのソフトは、表に書いたライセンスで配布されています。いずれも無保証です。</p>
 <p>v86 は PC をまねるソフトで、<code>v86/</code> にあります。残りはすべて、起動済みの Linux の状態を保存した <code>linux/state.bin</code> に入っています。</p>
-<p>教材そのもの（手順、導入、画面のコード、Linux の中で画面とやり取りする中継プログラム）は ${link("network-workshop.txt", "MIT ライセンス")}です。コードは${link("https://github.com/tera911/network-workshop-web", "GitHub")} にあります。</p>
+<p>教材そのもの（手順、Introduction、画面のコード、Linux の中で画面とやり取りする中継プログラム）は ${link("network-workshop.txt", "MIT ライセンス")}です。コードは${link("https://github.com/tera911/network-workshop-web", "GitHub")} にあります。</p>
 <h2>ソースの入手</h2>
 ${archiveUrl ? `<p>${link(archiveUrl, `ソース一式（${archive}）`)}に、v86 以外の全ソフトのソース、パッチ、ビルド手順が入っています。</p>\n` : ""}<p>Linux 側のソフトは Alpine Linux 3.25 のパッケージです。使わないファイルを除いただけで、プログラムは書き換えていません。表の「ビルド手順」は、そのパッケージを作ったときの版を指します。</p>
 <h2>同梱しているソフト</h2>

@@ -105,10 +105,14 @@ export class Network {
     return { nodes, cpu: (1 - idle / ticks) * 100, memory: sample.total - sample.available, total: sample.total };
   }
 
-  async build(lab) {
-    for (const [name, { kind, x, y }] of Object.entries(lab.nodes)) await this.addNode(name, kind, { x, y });
-    for (const [a, b] of lab.links) await this.addLink(a, b);
-    await this.apply(lab.setup ?? {});
+  // onProgress(種類, 済んだ数, 全部の数) で進み具合を知らせる
+  async build(lab, onProgress = () => {}) {
+    const each = async (kind, items, work) => {
+      for (const [i, item] of items.entries()) { onProgress(kind, i, items.length); await work(item); onProgress(kind, i + 1, items.length); }
+    };
+    await each("nodes", Object.entries(lab.nodes), ([name, { kind, x, y }]) => this.addNode(name, kind, { x, y }));
+    await each("links", lab.links, ([a, b]) => this.addLink(a, b));
+    await each("setup", Object.entries(lab.setup ?? {}), ([name, commands]) => this.apply({ [name]: commands }));
     await this.refresh();
   }
 

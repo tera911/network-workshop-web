@@ -1,5 +1,5 @@
-// 最初のページのラボ一覧を、ラボの定義から作る。
-import { labs } from "./labs.js";
+// 最初のページ。文章は content/home.md、ラボの一覧は各ラボの題名と目標から作る。
+import { loadHome, loadLabs } from "./content.js";
 
 const el = (tag, properties = {}, ...children) => {
   const element = Object.assign(document.createElement(tag), properties);
@@ -14,6 +14,19 @@ const unit = ({ id, title, goal }) => {
     el("strong", { textContent: name }),
     el("span", { textContent: goal })));
 };
+const rack = labs => [...Map.groupBy(labs, lab => lab.group)].flatMap(([group, items]) => [el("h3", { textContent: group }), el("ul", { className: "rack" }, ...items.map(unit))]);
 
-for (const [group, items] of Map.groupBy(labs, lab => lab.group))
-  document.getElementById("labs").append(el("h3", { textContent: group }), el("ul", { className: "rack" }, ...items.map(unit)));
+async function render() {
+  const [home, labs] = await Promise.all([loadHome(), loadLabs()]);
+  document.querySelector("h1").textContent = home.title;
+  document.getElementById("opening").innerHTML = home.opening;
+  document.getElementById("sections").replaceChildren(...home.sections.map(section => {
+    const element = el("section", { id: section.labs ? "labs" : "" }, el("h2", { textContent: section.title }), el("div", { innerHTML: section.html }));
+    if (section.labs) element.append(...rack(labs));
+    return element;
+  }));
+}
+
+addEventListener("content-changed", render);
+await render();
+if (location.hash === "#labs") document.getElementById("labs").scrollIntoView();

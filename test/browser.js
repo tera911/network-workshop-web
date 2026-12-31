@@ -4,7 +4,7 @@ async page => {
   const BASE = page.url().split("#")[0].split("?")[0];
   const only = new URL(page.url()).searchParams.get("labs")?.split(",");
   const shots = new URL(page.url()).searchParams.get("shots");
-  const labs = await page.evaluate(async () => (await import("./js/labs.js")).labs.filter(lab => lab.checks.length));
+  const labs = await page.evaluate(async () => (await (await import("./js/content.js")).loadLabs()).filter(lab => lab.checks.length));
   const targets = labs.filter(lab => !only || only.includes(lab.id));
   const report = [];
 
@@ -15,7 +15,7 @@ async page => {
     await page.goto(`${BASE}?run=${lab.id}#${lab.id}`);
     const ready = () => page.waitForFunction(() => document.getElementById("loading").hidden && !document.getElementById("lab").disabled, null, { timeout: 60000 });
     await ready();
-    const skip = page.getByRole("button", { name: "導入を飛ばす" });
+    const skip = page.getByRole("button", { name: "Introduction を飛ばす" });
     if (await skip.isVisible()) await skip.click();
     const screen = () => page.evaluate(() => document.querySelector(".terminal:not([hidden]) .screen")?.innerText.trimEnd() ?? "");
     const settle = async (limit = 9000) => {

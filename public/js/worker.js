@@ -31,6 +31,7 @@ async function restore() {
 const actions = {
   async start() {
     packed = await download();
+    postMessage({ type: "downloaded" });
     machine = new V86({ ...machineOptions, autostart: false, wasm_path: new URL("../v86/v86.wasm", import.meta.url).href });
     machine.add_listener("virtio-console0-output-bytes", bytes => postMessage({ type: "output", bytes: new Uint8Array(bytes) }));
     await new Promise(resolve => machine.add_listener("emulator-ready", resolve));

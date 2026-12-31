@@ -1,4 +1,4 @@
-// 実習の前に読む導入。1 ページに 1 つのことだけを、図・文・確認の問いで見せる。
+// 実習の前に読む Introduction。1 ページに 1 つのことだけを、図・文・確認の問いで見せる。
 const SEEN_KEY = "network-workshop-intro-seen";
 
 const el = (tag, properties = {}, ...children) => {
@@ -32,6 +32,14 @@ export class Intro {
     this.#show(0);
   }
 
+  update(title, pages) {
+    const { scrollTop } = this.container;
+    Object.assign(this, { title, pages });
+    if (!pages.length) return this.close();
+    this.#show(Math.min(this.index, pages.length - 1));
+    this.container.scrollTop = scrollTop;
+  }
+
   close() {
     if (!this.isOpen) return;
     this.container.hidden = true;
@@ -48,7 +56,7 @@ export class Intro {
 
   #show(index) {
     this.index = index;
-    const { title, figure, body, question, next } = this.pages[index];
+    const { title, figure, body, question, next, source } = this.pages[index];
     const last = index === this.pages.length - 1;
     const button = (text, className, action) => {
       const element = el("button", { type: "button", textContent: text, className });
@@ -60,7 +68,7 @@ export class Intro {
     back.disabled = index === 0;
     this.container.replaceChildren(
       el("div", { className: "intro-page" },
-        el("p", { className: "intro-place", textContent: `${this.title}の導入　${index + 1} / ${this.pages.length}` }),
+        el("p", { className: "intro-place", textContent: `${this.title} Introduction　${index + 1} / ${this.pages.length}` }),
         heading,
         el("div", { className: "figure", innerHTML: figure }),
         el("div", { className: "intro-body", innerHTML: body }),
@@ -69,9 +77,10 @@ export class Intro {
       el("div", { className: "intro-controls" },
         this.status,
         el("a", { className: "intro-license", href: "licenses/", target: "_blank", textContent: "ライセンス" }),
-        ...(last ? [] : [button("導入を飛ばす", "quiet", () => this.#finish())]),
+        ...(last ? [] : [button("Introduction を飛ばす", "quiet", () => this.#finish())]),
         back,
         last ? button("実習を始める", "primary", () => this.#finish()) : button("次へ", "primary", () => this.#show(index + 1))));
+    this.container.firstElementChild.dataset.source = source;
     heading.focus({ preventScroll: true });
     this.container.scrollTop = 0;
   }

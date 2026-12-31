@@ -1,4 +1,4 @@
-// 導入で使う図の部品。どれも HTML の文字列を返す。
+// Introduction で使う図の部品。どれも HTML の文字列を返す。
 const HALF_HEIGHT = 22;
 const halfWidth = name => Math.max(45, name.length * 4.9 + 12);
 

@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ネットワーク勉強会 | ブラウザで動かすネットワーク勉強キット</title>
+<title>Network Lab | ブラウザで動かすネットワーク勉強キット</title>
 <meta name="description" content="ブラウザの中で Linux を起動し、ルーターやスイッチを作って配線しながらネットワークを学ぶ勉強キットです。インストールは要りません。">
-<meta property="og:title" content="ネットワーク勉強会">
+<meta property="og:title" content="Network Lab in the Browser">
 <meta property="og:description" content="ブラウザの中で Linux を起動し、ルーターやスイッチを作って配線しながらネットワークを学ぶ勉強キットです。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect y='4' width='16' height='8' rx='1' fill='%232e4350'/%3E%3Crect x='2' y='6' width='3' height='3' fill='%23ffd43b'/%3E%3Crect x='7' y='6' width='3' height='3' fill='%23ffd43b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="home.css">
 <script type="module" src="js/home.js"></script>
 </head>
@@ -16,40 +19,13 @@
 <main>
   <section class="hero">
     <div>
-      <h1>ネットワーク勉強会</h1>
-      <p class="lead">ネットワークに少し興味がある人向けの実機を使用したネットワーク勉強キットです。</p>
-      <p>実機というとルータやスイッチなど、物理的な機器を想像しますが、Linuxでも十分再現が可能です。そのためブラウザ上でLinuxを起動させることで検証環境を作成しております。</p>
-      <p>ぜひ楽しんでください。</p>
+      <h1>Network Lab in the Browser</h1>
+      <div id="opening"></div>
       <p class="start"><a class="primary" href="lab.html#day1">Day 1 から始める</a><a href="#labs">ラボの一覧を見る</a></p>
     </div>
     <img src="lab.png" width="1440" height="860" alt="実習の画面。左に手順、右上に host1 から host2 までの構成図、下に端末と流れたパケットの一覧が並ぶ">
   </section>
-
-  <section>
-    <h2>進め方</h2>
-    <ol>
-      <li><strong>導入を読む</strong>その回で何が起きるのかを、図で追いかけます。</li>
-      <li><strong>コマンドを動かす</strong>手順を押すと、機器の端末に入力されます。自分で打ってもかまいません。</li>
-      <li><strong>パケットを見る</strong>流れたパケットが図の上を動きます。届かなかったときは、止まった場所と理由が出ます。</li>
-      <li><strong>できたか確かめる</strong>実際に通信して、つながったかを判定します。</li>
-    </ol>
-  </section>
-
-  <section id="labs">
-    <h2>ラボの一覧</h2>
-    <p>初めての方は、Day 1 から順に進めてください。</p>
-  </section>
-
-  <section>
-    <h2>始める前に</h2>
-    <ul>
-      <li>インストールも登録も要りません。画面の広い PC のブラウザで開いてください。</li>
-      <li>実習を初めて開くときに、約 37MB を読み込みます。</li>
-      <li>メモリを約 1GB 使います。実習のタブは 1 つだけ開いてください。</li>
-      <li>すべてブラウザの中で動くので、設定を間違えても、お使いの PC やネットワークには影響しません。</li>
-      <li>ページを閉じたり、ラボを切り替えたりすると、設定した内容は消えます。</li>
-    </ul>
-  </section>
+  <div id="sections"></div>
 </main>
 <footer><a href="https://github.com/tera911/network-workshop-web">GitHub（仕組みの説明とコード）</a><a href="licenses/">ライセンス</a></footer>
 </body>
