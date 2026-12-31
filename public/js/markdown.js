@@ -173,6 +173,35 @@ export function parseLab(text, file, nodes) {
   return lab;
 }
 
+// 機器の種類ごとの Tips。{ host, router, switch }
+const TIP_KINDS = { ホスト: "host", ルーター: "router", スイッチ: "switch", 共通: "common" };
+export function parseTips(text, file) {
+  const blocks = readBlocks(text, file), tips = {};
+  parseTitle(blocks, file);
+  for (const { heading, blocks: inner } of sections(blocks.slice(1), 2).slice(1)) {
+    const kind = TIP_KINDS[heading.text];
+    if (!kind) throw new ContentError(file, heading.line, `「## ${heading.text}」は使えません。${Object.keys(TIP_KINDS).join("、")}のどれかにしてください`);
+    const groups = sections(inner, 3).slice(1).map(group => `<h3>${inline(group.heading.text)}</h3>${renderBody(group.blocks, file)}`);
+    tips[kind] = `${groups.join("")}<p data-source="${file}:${heading.line}"></p>`;
+  }
+  const missing = Object.keys(TIP_KINDS).filter(name => !tips[TIP_KINDS[name]]);
+  if (missing.length) throw new ContentError(file, 1, `「## ${missing[0]}」がありません`);
+  const { common, ...kinds } = tips;
+  return Object.fromEntries(Object.entries(kinds).map(([kind, html]) => [kind, html + common]));
+}
+
+// 実習画面の使い方。[{ place, title, html, source }]
+const TOUR_PLACES = ["コマンド", "端末", "構成図", "観察タブ", "確認ボタン"];
+export function parseTutorial(text, file) {
+  const blocks = readBlocks(text, file);
+  parseTitle(blocks, file);
+  return sections(blocks.slice(1), 2).slice(1).map(({ heading, blocks: inner }) => {
+    const [, place, title] = heading.text.match(/^(.+?)：(.+)$/) ?? [];
+    if (!TOUR_PLACES.includes(place)) throw new ContentError(file, heading.line, `「## ${heading.text}」は使えません。「## 場所：題名」の形で、場所は${TOUR_PLACES.join("、")}のどれかにしてください`);
+    return { place, title: plain(title), html: renderBody(inner, file), source: `${file}:${heading.line}` };
+  });
+}
+
 // 最初のページ。{ title, opening, sections: [{ title, html, labs }] }
 export function parseHome(text, file) {
   const blocks = readBlocks(text, file), title = parseTitle(blocks, file);

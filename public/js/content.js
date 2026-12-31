@@ -2,7 +2,7 @@
 import { definitions } from "./labs.js";
 import { figures } from "./figures.js";
 import { drawMap } from "./figure.js";
-import { parseHome, parseLab } from "./markdown.js";
+import { parseHome, parseLab, parseTips, parseTutorial } from "./markdown.js";
 
 const directory = new URL("../content/", import.meta.url);
 async function read(file) {
@@ -27,3 +27,5 @@ export async function loadLab(definition) {
 }
 export const loadLabs = () => Promise.all(definitions.map(loadLab));
 export const loadHome = async () => parseHome(await read("home.md"), "home.md");
+export const loadTips = async () => parseTips(await read("tips.md"), "tips.md");
+export const loadTutorial = async () => parseTutorial(await read("tutorial.md"), "tutorial.md");

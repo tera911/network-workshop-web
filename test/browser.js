@@ -7,6 +7,7 @@ async page => {
   const labs = await page.evaluate(async () => (await (await import("./js/content.js")).loadLabs()).filter(lab => lab.checks.length));
   const targets = labs.filter(lab => !only || only.includes(lab.id));
   const report = [];
+  await page.evaluate(() => localStorage.setItem("network-workshop-tour-seen", "1"));
 
   for (const lab of targets) {
     const errors = [];

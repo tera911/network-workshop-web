@@ -1,10 +1,11 @@
-import { loadLabs } from "./content.js";
+import { loadLabs, loadTips, loadTutorial } from "./content.js";
 import { LabVM } from "./vm.js";
 import { Network } from "./network.js";
 import { Topology } from "./topology.js";
 import { Traffic } from "./traffic.js";
 import { Terminal } from "./terminal.js";
 import { Intro } from "./intro.js";
+import { Tour } from "./tour.js";
 import { BootLog } from "./boot-log.js";
 
 const $ = id => document.getElementById(id);
@@ -15,7 +16,7 @@ const REFRESH_MS = 1500;
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 const vm = new LabVM({ send: bytes => worker.postMessage({ type: "input", bytes }) });
 const editing = { connecting: false, first: null };
-let labs = [], lab, network, traffic, terminals = [], active = null, selected = null, busy = true, whenReady;
+let labs = [], tips, lab, network, traffic, terminals = [], active = null, selected = null, busy = true, whenReady;
 
 const topology = new Topology($("diagram"), {
   onSelectNode: node => (editing.connecting ? pickEnd(node) : selectNode(node.name)),
@@ -35,7 +36,19 @@ function setStatus(text, isError = false) {
   $("status").classList.toggle("error", isError);
 }
 
-const intro = new Intro($("intro"), { onClose: () => { for (const id of ["lesson", "stage", "console", "side"]) $(id).inert = false; $("lesson").focus(); } });
+const intro = new Intro($("intro"), { onClose: () => { for (const id of ["lesson", "stage", "console", "side"]) $(id).inert = false; $("lesson").focus(); startTour(); } });
+const tour = new Tour({
+  コマンド: () => $("lesson").querySelector("button.command"),
+  端末: () => $("console"),
+  構成図: () => $("stage"),
+  観察タブ: () => $("side"),
+  確認ボタン: () => $("check"),
+});
+
+// 実習を始められるようになったとき、まだ見ていなければ使い方を案内する
+function startTour() {
+  if (!busy && !intro.isOpen && !tour.seen && $("lesson").querySelector("button.command")) tour.start();
+}
 const bootLog = new BootLog($("loading"), { onStep: text => intro.setStatus(text) });
 
 function openIntro() {
@@ -68,6 +81,7 @@ function fail(message) {
 
 async function openLab(id, { solved = false, first = false } = {}) {
   busy = true;
+  tour.close();
   $("lab").disabled = $("reset").disabled = true;
   lab = labs.find(item => item.id === id) ?? labs[0];
   $("lab").value = lab.id;
@@ -81,7 +95,7 @@ async function openLab(id, { solved = false, first = false } = {}) {
   resetEditing();
   clearPackets();
   renderTabs();
-  renderInspector();
+  renderSide();
   renderLesson();
   setStatus("");
   if (lab.intro.length && !intro.seen(lab.title)) openIntro();
@@ -102,6 +116,7 @@ async function openLab(id, { solved = false, first = false } = {}) {
     intro.setStatus("実習の準備ができました");
     setStatus(solved ? "答えを設定しました" : "");
     busy = false;
+    startTour();
   } catch (error) {
     fail(error.message);
   }
@@ -124,7 +139,7 @@ setInterval(async () => {
   await current.refresh();
   if (current === network && !busy) {
     if (before !== snapshot(current)) topology.draw();
-    if (!$("inspector").hidden) await renderInspector();
+    await renderReport();
     if ($("show-usage").checked) await renderUsage(current);
   }
   refreshing = false;
@@ -177,6 +192,7 @@ function commandButton(node, command) {
     const terminal = terminals.find(item => item.node === node && item === active) ?? terminals.find(item => item.node === node) ?? openTerminal(node);
     activate(terminal);
     terminal.type(command.replace(/\n/g, "\r"));
+    tour.done("コマンド");
   });
   return button;
 }
@@ -185,7 +201,7 @@ function renderChecks() {
   const list = el("ul", { className: "checks" }, ...lab.checks.map(check => el("li", { textContent: check.label })));
   const result = el("p", { className: "result" });
   result.setAttribute("role", "status");
-  const button = el("button", { type: "button", className: "primary", textContent: "できたか確かめる" });
+  const button = el("button", { type: "button", id: "check", className: "primary", textContent: "できたか確かめる" });
   button.addEventListener("click", async () => {
     if (busy) return;
     const [current, currentNetwork] = [lab, network];
@@ -211,13 +227,18 @@ function renderChecks() {
   return [el("h3", { textContent: "できたか確かめる" }), list, button, result];
 }
 
+// 1 行につないだ vtysh -c "…" -c "…" を、画面で打つ順の行に分ける
+function asTyped(command) {
+  if (!command.startsWith("vtysh -c")) return [command];
+  return ["vtysh", ...[...command.matchAll(/-c "([^"]+)"/g)].map(([, line]) => line), "end", "exit"];
+}
+
 function renderSolution() {
   const body = el("details", {}, el("summary", { textContent: "答えを見る" }));
   if (lab.solutionNote) body.append(el("p", { textContent: lab.solutionNote }));
   for (const [node, commands] of Object.entries(lab.solution)) {
     body.append(el("p", { className: "command-node", textContent: node === "*" ? "機器の外側" : node }));
-    if (node === "*") body.append(el("pre", { className: "command", textContent: commands.join("\n") }));
-    else body.append(...commands.map(command => commandButton(node, command)));
+    body.append(el("pre", { className: "solution", textContent: commands.flatMap(asTyped).join("\n") }));
   }
   const button = el("button", { type: "button", textContent: "最初に戻して答えを設定する" });
   button.addEventListener("click", () => { if (!busy) openLab(lab.id, { solved: true }); });
@@ -258,7 +279,7 @@ function selectNode(name) {
   topology.select(name);
   $("remove").disabled = false;
   activate(terminals.find(item => item.node === name) ?? openTerminal(name));
-  renderInspector();
+  renderSide();
 }
 
 function openTerminal(node) {
@@ -280,7 +301,7 @@ function openTerminal(node) {
   // シェルが起動して最初のプロンプトを出すまでの入力は、ためておく
   terminal.type = text => { if (started) session.write(text); else queued += text; };
   terminal.close = () => session.close();
-  view.onInput = terminal.type;
+  view.onInput = text => { terminal.type(text); if (text.includes("\r")) tour.done("端末"); };
   view.onResize = (cols, rows) => session.resize(cols, rows);
   session.resize(view.cols, view.rows);
   terminals.push(terminal);
@@ -380,33 +401,64 @@ function clearPackets() {
   $("packet-detail").hidden = true;
 }
 
-/* 機器の状態 */
+/* 機器の状態と設定 */
 
-const SECTIONS = [
-  ["IP アドレス", "ip -br -4 addr"], ["経路", "ip route"], ["ARP テーブル", "ip neigh"], ["ブリッジ", "bridge link"],
-  ["NAT とファイアウォール", "nft list ruleset"], ["WireGuard", "wg show 2>/dev/null"], ["OSPF のネイバー", "pidof ospfd >/dev/null && vtysh -c 'show ip ospf neighbor'"],
-];
+const REPORTS = {
+  inspector: {
+    unselected: "図の機器を選ぶと、経路や NAT の設定が出ます。",
+    sections: [
+      ["IP アドレス", "ip -br -4 addr"], ["経路", "ip route"], ["ARP テーブル", "ip neigh"], ["ブリッジ", "bridge link"],
+      ["NAT とファイアウォール", "nft list ruleset"], ["WireGuard", "wg show 2>/dev/null"], ["OSPF のネイバー", "pidof ospfd >/dev/null && vtysh -c 'show ip ospf neighbor'"],
+    ],
+  },
+  config: {
+    unselected: "図のルーターを選ぶと、vtysh で入れた設定が出ます。",
+    nothing: "この機器では OSPF のソフトが動いていないので、vtysh の設定はありません。経路や NAT は「機器の状態」に出ます。",
+    sections: [
+      ["OSPF の設定", "config=$(pidof ospfd >/dev/null && vtysh -c 'show running-config'); printf '%s\\n' \"$config\" | sed -n '/^router ospf/,/^exit/p'"],
+      ["全体（show running-config）", "printf '%s\\n' \"$config\" | sed '1,/^Current configuration/d'"],
+    ],
+  },
+};
 
-async function renderInspector() {
-  if ($("inspector").hidden) return;
-  if (!selected) { $("inspector").replaceChildren(el("p", { className: "empty", textContent: "図の機器を選ぶと、経路や NAT の設定が出ます。" })); return; }
+async function renderReport() {
+  const panel = Object.keys(REPORTS).find(name => !$(name).hidden);
+  if (!panel) return;
+  const { unselected, nothing, sections } = REPORTS[panel];
+  const note = text => el("p", { className: "empty", textContent: text });
+  if (!selected) { $(panel).replaceChildren(note(unselected)); return; }
   const name = selected;
-  const { output } = await vm.run(name, SECTIONS.map(([, command]) => `${command}; echo '@@'`).join("; "));
+  const { output } = await vm.run(name, sections.map(([, command]) => `${command}; echo '@@'`).join("; "));
   if (name !== selected) return;
   const parts = output.split("@@\n");
-  $("inspector").replaceChildren(el("strong", { textContent: name }), ...SECTIONS.flatMap(([title], i) => {
+  const found = sections.flatMap(([title], i) => {
     const text = parts[i]?.trim();
     return text ? [el("h3", { textContent: title }), el("pre", { textContent: text })] : [];
-  }));
+  });
+  const content = [el("strong", { textContent: name }), ...(found.length || !nothing ? found : [note(nothing)])];
+  // 変わっていなければ、選んでいる文字を消さないように差し替えない
+  if (content.map(item => item.textContent).join() !== [...$(panel).children].map(item => item.textContent).join()) $(panel).replaceChildren(...content);
 }
 
+function renderTips() {
+  const node = network?.nodes.get(selected);
+  if (node) $("tips").innerHTML = `<strong>${node.name}</strong>${tips[node.kind]}`;
+  else $("tips").replaceChildren(el("p", { className: "empty", textContent: "図の機器を選ぶと、その機器で使えるコマンドや操作のコツが出ます。" }));
+}
+
+function renderSide() {
+  renderTips();
+  renderReport();
+}
+
+const PANELS = ["packets", ...Object.keys(REPORTS), "tips"];
 function showPanel(name) {
-  for (const panel of ["packets", "inspector"]) {
+  for (const panel of PANELS) {
     $(panel).hidden = panel !== name;
     $(`tab-${panel}`).setAttribute("aria-selected", panel === name);
   }
   $("clear-packets").hidden = name !== "packets";
-  if (!busy) renderInspector();
+  if (!busy) renderSide();
 }
 
 /* 自由な配線 */
@@ -472,6 +524,11 @@ function removeSelected() {
 
 $("lab").addEventListener("change", event => openLab(event.target.value));
 $("reset").addEventListener("click", () => openLab(lab.id));
+$("help").addEventListener("click", () => {
+  if (busy) return;
+  intro.close();
+  if (!tour.isOpen) tour.start();
+});
 $("speed").addEventListener("change", event => { topology.hopMs = Number(event.target.value); });
 $("pause").addEventListener("click", () => {
   topology.setPaused(!topology.paused);
@@ -485,8 +542,7 @@ $("show-usage").addEventListener("change", event => {
 });
 $("step").addEventListener("click", () => topology.step());
 $("clear-packets").addEventListener("click", clearPackets);
-$("tab-packets").addEventListener("click", () => showPanel("packets"));
-$("tab-inspector").addEventListener("click", () => showPanel("inspector"));
+for (const name of PANELS) $(`tab-${name}`).addEventListener("click", () => showPanel(name));
 for (const button of document.querySelectorAll("[data-add]")) button.addEventListener("click", () => addNode(button.dataset.add));
 $("connect").addEventListener("click", () => setConnecting(!editing.connecting));
 $("remove").addEventListener("click", removeSelected);
@@ -496,7 +552,9 @@ document.fonts.addEventListener("loadingdone", () => { for (const terminal of te
 
 // 手元で文章を直したとき、Linux と端末はそのままで、文章だけを差し替える
 addEventListener("content-changed", async () => {
-  labs = await loadLabs();
+  [labs, tips, tour.pages] = await Promise.all([loadLabs(), loadTips(), loadTutorial()]);
+  renderTips();
+  if (tour.isOpen) tour.start();
   lab = labs.find(item => item.id === lab.id);
   const { scrollTop } = $("lesson");
   renderLabOptions();
@@ -507,7 +565,7 @@ addEventListener("content-changed", async () => {
 
 try {
   bootLog.step("教材を読み込んでいます");
-  labs = await loadLabs();
+  [labs, tips, tour.pages] = await Promise.all([loadLabs(), loadTips(), loadTutorial()]);
   renderLabOptions();
   openLab(location.hash.slice(1), { first: true });
 } catch (error) {

@@ -16,6 +16,7 @@
   <h1><a href="./">Network Lab</a></h1>
   <label class="lab-picker">ラボ <select id="lab"></select></label>
   <button id="reset" type="button">最初からやり直す</button>
+  <button id="help" type="button">使い方</button>
   <a href="licenses/" target="_blank">ライセンス</a>
   <p id="status" role="status"></p>
 </header>
@@ -51,13 +52,17 @@
     <div class="tabs" role="tablist" aria-label="観察する対象">
       <button type="button" role="tab" id="tab-packets" aria-controls="packets" aria-selected="true">パケット</button>
       <button type="button" role="tab" id="tab-inspector" aria-controls="inspector" aria-selected="false">機器の状態</button>
+      <button type="button" role="tab" id="tab-config" aria-controls="config" aria-selected="false">設定</button>
+      <button type="button" role="tab" id="tab-tips" aria-controls="tips" aria-selected="false">Tips</button>
       <button type="button" id="clear-packets" class="quiet">一覧を消す</button>
     </div>
     <div id="packets" role="tabpanel" aria-labelledby="tab-packets">
       <div class="scroll"><table><thead><tr><th>区間</th><th>種類</th><th>内容</th><th>送信元</th><th>宛先</th></tr></thead><tbody id="packet-rows"></tbody></table></div>
       <div id="packet-detail" hidden></div>
     </div>
-    <div id="inspector" role="tabpanel" aria-labelledby="tab-inspector" hidden><p class="empty">図の機器を選ぶと、経路や NAT の設定が出ます。</p></div>
+    <div id="inspector" class="report" role="tabpanel" aria-labelledby="tab-inspector" hidden><p class="empty">図の機器を選ぶと、経路や NAT の設定が出ます。</p></div>
+    <div id="config" class="report" role="tabpanel" aria-labelledby="tab-config" hidden></div>
+    <div id="tips" class="report" role="tabpanel" aria-labelledby="tab-tips" hidden></div>
   </section>
   <section id="intro" aria-label="Introduction" hidden></section>
 </main>

@@ -265,6 +265,8 @@ export class Terminal {
     this.dirty.clear();
     this.all = false;
     this.cursorRow = cursor;
+    // 入力欄が画面の外にあると、打つたびにブラウザがそこまでスクロールする
+    this.input.style.setProperty("--row", cursor);
     if (this.follow !== false) this.element.scrollTop = this.element.scrollHeight;
   }
 
