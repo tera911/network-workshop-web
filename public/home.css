@@ -1,0 +1,39 @@
+:root { --bench: #dfe6e9; --paper: #f8fafa; --ink: #15242d; --rule: #b9c6cc; --steel: #2e4350; --tape: #ffd43b; --action: #0a5c80; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.85 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; }
+a { color: var(--action); }
+:focus-visible { outline: 3px solid #1b8fc4; outline-offset: 2px; }
+section, footer { padding: 0 max(20px, calc((100vw - 1120px) / 2)); }
+section { margin: 56px 0; scroll-margin-top: 24px; }
+h1 { font-size: clamp(30px, 4vw, 42px); line-height: 1.3; margin: 0 0 20px; }
+h2 { font-size: 24px; line-height: 1.4; margin: 0 0 12px; }
+h3 { font-size: 16px; margin: 28px 0 8px; }
+p { margin: 0 0 12px; max-width: 42em; }
+
+.hero { margin-top: 0; padding-block: 56px; background: var(--bench); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 44px; align-items: center; }
+.hero .lead { font-size: 19px; font-weight: bold; line-height: 1.7; }
+.hero img { display: block; width: 100%; height: auto; border: 6px solid var(--steel); border-radius: 6px; }
+.start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 26px; }
+.primary { background: var(--action); color: #fff; font-weight: bold; text-decoration: none; padding: 9px 24px; border-radius: 4px; }
+.primary:hover { background: #084762; }
+
+ol, section > ul:not(.rack) { margin: 0; padding-left: 1.5em; max-width: 46em; }
+li { margin: 6px 0; }
+ol strong { display: block; }
+
+/* ラックに積んだ機器に見立てる。1 台が 1 つのラボ */
+.rack { list-style: none; margin: 0; padding: 6px; background: #1c2b34; border-radius: 6px; display: grid; gap: 3px; }
+.rack li { margin: 0; }
+.rack a { display: grid; grid-template-columns: 104px minmax(0, 17em) minmax(0, 1fr); gap: 4px 20px; align-items: center; padding: 11px 16px; background: var(--steel); color: #fff; text-decoration: none; border-radius: 2px; line-height: 1.6; }
+.rack a:hover { background: #3d5868; }
+.rack a:hover strong { text-decoration: underline; }
+.rack span:last-child { font-size: 14px; color: #d9e3e8; }
+.tape { background: var(--tape); color: var(--ink); font-size: 14px; font-weight: bold; text-align: center; padding: 1px 8px; justify-self: start; min-width: 92px; }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 26px; padding-block: 22px; border-top: 1px solid var(--rule); font-size: 14px; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-block: 32px; gap: 28px; }
+  .rack a { grid-template-columns: minmax(0, 1fr); }
+  section { margin: 40px 0; }
+}

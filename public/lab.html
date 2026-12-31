@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実習 | ネットワーク勉強会</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect y='4' width='16' height='8' rx='1' fill='%232e4350'/%3E%3Crect x='2' y='6' width='3' height='3' fill='%23ffd43b'/%3E%3Crect x='7' y='6' width='3' height='3' fill='%23ffd43b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./">ネットワーク勉強会</a></h1>
+  <label class="lab-picker">ラボ <select id="lab"></select></label>
+  <button id="reset" type="button">最初からやり直す</button>
+  <a href="licenses/" target="_blank">ライセンス</a>
+  <p id="status" role="status"></p>
+</header>
+<main>
+  <article id="lesson" aria-label="手順" tabindex="-1"></article>
+  <section id="stage" aria-label="構成図">
+    <div class="toolbar">
+      <div class="edit" id="edit" hidden>
+        <button type="button" data-add="host">ホストを置く</button>
+        <button type="button" data-add="router">ルーターを置く</button>
+        <button type="button" data-add="switch">スイッチを置く</button>
+        <button type="button" id="connect" aria-pressed="false">線をつなぐ</button>
+        <button type="button" id="remove" disabled>選んだ機器を外す</button>
+      </div>
+      <div class="playback">
+        <button type="button" id="pause" aria-pressed="false">一時停止</button>
+        <button type="button" id="step" disabled>1 区間進める</button>
+        <label>速さ <select id="speed"><option value="1400">ゆっくり</option><option value="420" selected>標準</option><option value="140">速い</option></select></label>
+        <label><input type="checkbox" id="show-arp" checked> ARP</label>
+        <label><input type="checkbox" id="show-hello"> OSPF の Hello</label>
+        <label><input type="checkbox" id="show-usage"> CPU とメモリ</label>
+      </div>
+    </div>
+    <div id="diagram"></div>
+    <p id="usage-total" hidden></p>
+    <div id="loading"><p id="loading-text">Linux を読み込んでいます</p><progress id="loading-bar" max="1"></progress></div>
+  </section>
+  <section id="console" aria-label="端末">
+    <div class="tabs" id="terminal-tabs" role="tablist" aria-label="開いている端末"></div>
+    <div id="terminals"><p class="empty">図の機器を選ぶと、ここに端末が開きます。</p></div>
+  </section>
+  <section id="side" aria-label="観察">
+    <div class="tabs" role="tablist" aria-label="観察する対象">
+      <button type="button" role="tab" id="tab-packets" aria-controls="packets" aria-selected="true">パケット</button>
+      <button type="button" role="tab" id="tab-inspector" aria-controls="inspector" aria-selected="false">機器の状態</button>
+      <button type="button" id="clear-packets" class="quiet">一覧を消す</button>
+    </div>
+    <div id="packets" role="tabpanel" aria-labelledby="tab-packets">
+      <div class="scroll"><table><thead><tr><th>区間</th><th>種類</th><th>内容</th><th>送信元</th><th>宛先</th></tr></thead><tbody id="packet-rows"></tbody></table></div>
+      <div id="packet-detail" hidden></div>
+    </div>
+    <div id="inspector" role="tabpanel" aria-labelledby="tab-inspector" hidden><p class="empty">図の機器を選ぶと、経路や NAT の設定が出ます。</p></div>
+  </section>
+  <section id="intro" aria-label="導入" hidden></section>
+</main>
+</body>
+</html>

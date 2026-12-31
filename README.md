@@ -1,5 +1,7 @@
 # ネットワーク勉強会（ブラウザ版）
 
+https://tera911.github.io/network-workshop-web/
+
 ブラウザの中で Linux を 1 つ動かし、その中にルーター・スイッチ・ホストを作って配線する教材です。
 参加者の PC に Docker や仮想マシンは要りません。
 
@@ -68,7 +70,7 @@ node serve.mjs 9000     # ポートを変える
 node serve.mjs 8000 "$(tailscale ip -4)"   # Tailscale でつながる端末から開けるようにする
 ```
 
-`index.html` をファイルとして直接開いても動きません。HTTP で配信してください。
+`public/` の HTML をファイルとして直接開いても動きません。HTTP で配信してください。
 
 - 手順のコマンドを押すと、対象の機器の端末に入力されて実行される
 - 「できたか確かめる」で、実際に通信して達成したかを判定する
@@ -137,7 +139,7 @@ node test/labs.test.mjs day4 day5    # 選んだラボだけ
 画面の試験は、配信した状態で playwright-cli から流します。手順のボタンを順に押します。
 
 ```sh
-playwright-cli open "http://127.0.0.1:8000/?labs=day1,day2#free"
+playwright-cli open "http://127.0.0.1:8000/lab.html?labs=day1,day2#free"
 playwright-cli run-code --filename=test/browser.js
 ```
 
@@ -145,6 +147,8 @@ playwright-cli run-code --filename=test/browser.js
 
 | 場所 | 役割 |
 |---|---|
+| `public/index.html`、`home.css`、`js/home.js` | 最初のページ。ラボの一覧は `labs.js` から作る |
+| `public/lab.html` | 実習の画面 |
 | `public/js/labs.js` | ラボの定義（構成、手順、判定、答え）。教材を直すときはここ |
 | `public/js/intros.js` | 実習の前に読む導入の内容。表示は `intro.js`、図の部品は `figure.js` |
 | `public/js/network.js` | 機器と配線を作る |
