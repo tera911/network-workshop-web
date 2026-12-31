@@ -1,0 +1,5 @@
+#!/bin/sh
+# 教材用の簡易サーバー。接続されたら機器名を返す。使い方: web-start [ポート]
+port=${1:-80}
+nc -lk -p "$port" -e /usr/local/bin/web-reply >/dev/null 2>&1 &
+echo "ポート $port で待ち受けを始めました"

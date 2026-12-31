@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ライセンスとソース | ネットワーク勉強会</title>
+<style>
+body { max-width: 1000px; margin: 0 auto; padding: 24px 16px 60px; background: #f8fafa; color: #15242d; font: 15px/1.8 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; }
+h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 32px; }
+a { color: #0a5c80; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 1.6; }
+th, td { border-bottom: 1px solid #b9c6cc; padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }
+td:nth-child(n+4) { white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1>ライセンスとソース</h1>
+<p>この教材は、ブラウザの中で Linux を動かすために、次のソフトを同梱しています。それぞれのソフトは、表に書いたライセンスで配布されています。いずれも無保証です。</p>
+<p>v86 は PC をまねるソフトで、<code>v86/</code> にあります。残りはすべて、起動済みの Linux の状態を保存した <code>linux/state.bin</code> に入っています。</p>
+<p>教材そのもの（手順、導入、画面のコード、Linux の中で画面とやり取りする中継プログラム）は <a href="network-workshop.txt">MIT ライセンス</a>です。コードは<a href="https://github.com/tera911/network-workshop-web">GitHub</a> にあります。</p>
+<h2>ソースの入手</h2>
+<p><a href="https://github.com/tera911/network-workshop-web/releases/download/linux-2026-12-30/network-workshop-sources.tar">ソース一式（network-workshop-sources.tar）</a>に、v86 以外の全ソフトのソース、パッチ、ビルド手順が入っています。</p>
+<p>Linux 側のソフトは Alpine Linux 3.25 のパッケージです。使わないファイルを除いただけで、プログラムは書き換えていません。表の「ビルド手順」は、そのパッケージを作ったときの版を指します。</p>
+<h2>同梱しているソフト</h2>
+<div class="scroll"><table>
+<thead><tr><th>ソフト</th><th>版</th><th>ライセンス</th><th>ライセンス文</th><th>ソースの版</th></tr></thead>
+<tbody>
+<tr><td>v86</td><td>0.5.494</td><td>BSD-2-Clause（一部は MIT、BSD-3-Clause など）</td><td><a href="v86.txt">全文</a></td><td><a href="https://github.com/copy/v86/tree/3d290f2">GitHub</a></td></tr>
+<tr><td>SeaBIOS（vgabios を含む）</td><td>1.16.2</td><td>LGPL-3.0</td><td><a href="seabios.txt">全文</a></td><td><a href="https://github.com/coreboot/seabios/tree/rel-1.16.2">GitHub</a></td></tr>
+<tr><td>alpine-release</td><td>3.25.1-r0</td><td>MIT</td><td><a href="alpine-base.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/23591324c1a3658d08c79dbf8ddda4dec89627a4">ビルド手順</a></td></tr>
+<tr><td>alpine-baselayout、alpine-baselayout-data</td><td>3.8.0-r0</td><td>GPL-2.0-only</td><td><a href="alpine-baselayout.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/5b1304f9d08f9bd7f8780f7d0cf47f99518b6a65">ビルド手順</a></td></tr>
+<tr><td>alpine-keys</td><td>2.6-r0</td><td>MIT</td><td><a href="alpine-keys.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/b9f23becced4d7b3ccc0fa0f28530243ccd314a0">ビルド手順</a></td></tr>
+<tr><td>apk-tools、libapk</td><td>3.0.12-r0</td><td>GPL-2.0-only</td><td><a href="apk-tools.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/74d7fe0883904788d06129b5afcdb6fc6e7a33ea">ビルド手順</a></td></tr>
+<tr><td>bash</td><td>5.3.9-r2</td><td>GPL-3.0-or-later</td><td><a href="bash.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/052899da729dfcd14a202ddd63e5d5cc5e2fb533">ビルド手順</a></td></tr>
+<tr><td>busybox、busybox-binsh、ssl_client</td><td>1.38.0-r9</td><td>GPL-2.0-only</td><td><a href="busybox.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/670c4c332e98ff2e88db95867c088c82161d1cf5">ビルド手順</a></td></tr>
+<tr><td>c-ares</td><td>1.34.9-r0</td><td>MIT</td><td><a href="c-ares.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/863067b6a03960f8a8c52f4b8f668f71601ea706">ビルド手順</a></td></tr>
+<tr><td>ca-certificates-bundle</td><td>20261020-r0</td><td>MPL-2.0 AND MIT</td><td><a href="ca-certificates.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/1c5642bff0a86736a8ae3a78f13977867add64ff">ビルド手順</a></td></tr>
+<tr><td>cpio</td><td>2.15-r0</td><td>GPL-3.0-or-later</td><td><a href="cpio.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/d385485f21a2f960adc55154d63804c7cec5b364">ビルド手順</a></td></tr>
+<tr><td>dnsmasq、dnsmasq-common</td><td>2.93-r0</td><td>GPL-2.0-or-later</td><td><a href="dnsmasq.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/94f55ddec206a0269ec324d3907e1de8b514ab22">ビルド手順</a></td></tr>
+<tr><td>libelf</td><td>0.195-r0</td><td>GPL-3.0-or-later AND ( GPL-2.0-or-later OR LGPL-3.0-or-later )</td><td><a href="elfutils.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/8f13294206888f3dd44ed74a8eb3dd9934499e81">ビルド手順</a></td></tr>
+<tr><td>frr</td><td>10.7.0-r0</td><td>GPL-2.0-or-later</td><td><a href="frr.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/5893f18fd126c7b7eafe4a597d2c2360df2b5ee3">ビルド手順</a></td></tr>
+<tr><td>gmp</td><td>6.3.0-r4</td><td>LGPL-3.0-or-later OR GPL-2.0-or-later</td><td><a href="gmp.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/206e7b39f7884d62a174aba4d33a42454518c1c2">ビルド手順</a></td></tr>
+<tr><td>iproute2、iproute2-minimal、iproute2-ss、iproute2-tc</td><td>7.3.0-r0</td><td>GPL-2.0-or-later</td><td><a href="iproute2.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/357eb266efcd7020a62c305d2642579903789cba">ビルド手順</a></td></tr>
+<tr><td>libxtables</td><td>1.8.13-r0</td><td>GPL-2.0-or-later</td><td><a href="iptables.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/8848fb97f5ec1aa887b836cf412d88eaabe312b6">ビルド手順</a></td></tr>
+<tr><td>iputils-ping</td><td>20250605-r2</td><td>BSD-3-Clause AND GPL-2.0-or-later</td><td><a href="iputils.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/87ff26c3b00a19d99ccd7b14cff0844dcaba41ed">ビルド手順</a></td></tr>
+<tr><td>jansson</td><td>2.15.1-r0</td><td>MIT</td><td><a href="jansson.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/71e8557e8e44bbe04bffec34b6b2693798611f62">ビルド手順</a></td></tr>
+<tr><td>json-c</td><td>0.19-r1</td><td>MIT</td><td><a href="json-c.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/1db62b9c8587ddc66a5d404ebc4ddb139f161416">ビルド手順</a></td></tr>
+<tr><td>libcap2</td><td>2.78-r1</td><td>BSD-3-Clause OR GPL-2.0-only</td><td><a href="libcap.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/7daca2f1f7480ef116712b7763095bc5b2937838">ビルド手順</a></td></tr>
+<tr><td>libmnl</td><td>1.0.5-r2</td><td>LGPL-2.1-or-later</td><td><a href="libmnl.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/fc95c59998285564fbcb0bfb2443898c62e10171">ビルド手順</a></td></tr>
+<tr><td>libnftnl</td><td>1.3.2-r0</td><td>GPL-2.0-or-later</td><td><a href="libnftnl.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/3f568d5532084c2124867f5ef64ca09d8c473698">ビルド手順</a></td></tr>
+<tr><td>libpcap</td><td>1.11.1-r0</td><td>BSD-3-Clause</td><td><a href="libpcap.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/6034c0c3d564403df82f98abe911bf79d2e6bccc">ビルド手順</a></td></tr>
+<tr><td>libyang</td><td>3.13.6-r1</td><td>BSD-3-Clause-Clear</td><td><a href="libyang.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/a9e2a2dc46f377eb25884f7fea9834492de7f518">ビルド手順</a></td></tr>
+<tr><td>linux-virt</td><td>7.3.11-r0</td><td>GPL-2.0-only</td><td><a href="linux-lts.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/c1bda537b33a8f4793b144f6ddb699f91b7ce373">ビルド手順</a></td></tr>
+<tr><td>musl、musl-utils</td><td>1.2.6-r7</td><td>MIT、MIT AND BSD-2-Clause AND GPL-2.0-or-later</td><td><a href="musl.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/68e3a21a1aa6cc7d2b493f6dcf2e3489d85bccac">ビルド手順</a></td></tr>
+<tr><td>libncursesw、ncurses-terminfo-base</td><td>6.6_p20261114-r0</td><td>X11</td><td><a href="ncurses.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/ab3642382454a22a21319ef99ee271d18233b069">ビルド手順</a></td></tr>
+<tr><td>nftables</td><td>1.1.7-r1</td><td>GPL-2.0-or-later</td><td><a href="nftables.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/174f6ef6c7401e77351c7b14e556a9513876403e">ビルド手順</a></td></tr>
+<tr><td>libcrypto3、libssl3</td><td>3.5.10-r0</td><td>Apache-2.0</td><td><a href="openssl.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/50ad5d792191f346db948d0ca6614c561e3d3b4b">ビルド手順</a></td></tr>
+<tr><td>scanelf</td><td>1.3.11-r0</td><td>GPL-2.0-only</td><td><a href="pax-utils.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/b52be3442ea62ff9338745ccac4792fd4c57ab46">ビルド手順</a></td></tr>
+<tr><td>pcre2</td><td>10.49-r0</td><td>BSD-3-Clause</td><td><a href="pcre2.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/da48785f59e5dda94cfe8e5017f13499dbde6e8d">ビルド手順</a></td></tr>
+<tr><td>readline</td><td>8.3.3-r1</td><td>GPL-3.0-or-later</td><td><a href="readline.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/a854c03acdac188901fb012f7acbee70a36e8041">ビルド手順</a></td></tr>
+<tr><td>tcpdump</td><td>4.99.7-r0</td><td>BSD-3-Clause</td><td><a href="tcpdump.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/f04ce41523ce7de88f2897228407ea0c7f8ddd89">ビルド手順</a></td></tr>
+<tr><td>wireguard-tools-wg</td><td>1.0.20260223-r1</td><td>GPL-2.0-only</td><td><a href="wireguard-tools.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/cc6f7a9a66879aa678ffe4842aa7432c20b9dee9">ビルド手順</a></td></tr>
+<tr><td>zlib</td><td>1.4-r0</td><td>Zlib</td><td><a href="zlib.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/b2950bb0ed4be3c96c018350a4d1848316bf211c">ビルド手順</a></td></tr>
+<tr><td>zstd-libs</td><td>1.6.0-r1</td><td>BSD-3-Clause OR GPL-2.0-or-later</td><td><a href="zstd.txt">全文</a></td><td><a href="https://gitlab.alpinelinux.org/alpine/aports/-/commit/feb6f46f38c5a25cb9b9cebb594733e9edea6be1">ビルド手順</a></td></tr>
+</tbody>
+</table></div>
+</body>
+</html>

@@ -1,0 +1,2 @@
+#!/bin/sh
+printf 'HTTP/1.0 200 OK\r\n\r\nHello from %s\n' "$(hostname)"

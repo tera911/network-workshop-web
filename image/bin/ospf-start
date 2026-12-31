@@ -1,0 +1,18 @@
+#!/bin/sh
+# OSPF（FRR）を起動する。待ち時間を短くするため、Hello を 1 秒、切断の判定を 4 秒にする。
+mkdir -p /run/frr /var/lib/frr /var/log/frr
+touch /etc/frr/vtysh.conf
+if [ ! -s /etc/frr/frr.conf ] || ! grep -q hello-interval /etc/frr/frr.conf; then
+  ip -o link | sed -n 's/^[0-9]*: \(eth[0-9]*\)[@:].*/\1/p' | while read -r dev; do
+    printf 'interface %s\n ip ospf network point-to-point\n ip ospf hello-interval 1\n ip ospf dead-interval 4\nexit\n' "$dev"
+  done > /etc/frr/frr.conf
+  printf 'router ospf\n timers throttle spf 50 100 1000\n timers throttle lsa all 0\n timers lsa min-arrival 0\nexit\n' >> /etc/frr/frr.conf
+fi
+chown -R frr:frr /run/frr /etc/frr /var/lib/frr /var/log/frr
+# mgmtd がないと、zebra が通知の再送を繰り返して CPU を使い続ける
+for daemon in mgmtd zebra ospfd; do
+  pidof $daemon >/dev/null && continue
+  /usr/lib/frr/$daemon -d -A 127.0.0.1 >/tmp/$daemon.log 2>&1 || { cat /tmp/$daemon.log; exit 1; }
+done
+vtysh -b >/tmp/vtysh.log 2>&1 || { cat /tmp/vtysh.log; exit 1; }
+echo "OSPF を起動しました。vtysh で設定できます"

@@ -1,0 +1,493 @@
+import { labs } from "./labs.js";
+import { LabVM } from "./vm.js";
+import { Network } from "./network.js";
+import { Topology } from "./topology.js";
+import { Traffic } from "./traffic.js";
+import { Terminal } from "./terminal.js";
+import { Intro } from "./intro.js";
+import { intros } from "./intros.js";
+
+const $ = id => document.getElementById(id);
+const PROGRESS_KEY = "network-workshop-passed";
+const MAX_ROWS = 400;
+const REFRESH_MS = 1500;
+
+const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+const vm = new LabVM({ send: bytes => worker.postMessage({ type: "input", bytes }) });
+const editing = { connecting: false, first: null };
+let lab, network, traffic, terminals = [], active = null, selected = null, busy = true, whenReady;
+
+const topology = new Topology($("diagram"), {
+  onSelectNode: node => (editing.connecting ? pickEnd(node) : selectNode(node.name)),
+  onSelectLink: link => { if (lab.editable) edit(() => network.removeLink(link)); },
+});
+
+/* 小さな部品 */
+
+function el(tag, properties = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), properties);
+  element.append(...children);
+  return element;
+}
+
+function setStatus(text, isError = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("error", isError);
+}
+
+function showLoading(text, value) {
+  $("loading").hidden = !text;
+  intro.setStatus(text ?? "実習の準備ができました");
+  if (!text) return;
+  $("loading-text").textContent = text;
+  if (value === undefined) $("loading-bar").removeAttribute("value");
+  else $("loading-bar").value = value;
+}
+
+const intro = new Intro($("intro"), { onClose: () => { for (const id of ["lesson", "stage", "console", "side"]) $(id).inert = false; $("lesson").focus(); } });
+
+function openIntro() {
+  for (const id of ["lesson", "stage", "console", "side"]) $(id).inert = true;
+  intro.open(lab.title, intros[lab.id]);
+}
+
+const passedLabs = () => new Set(JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "[]"));
+
+/* Linux の起動とラボの切り替え */
+
+worker.onmessage = ({ data }) => {
+  if (data.type === "output") vm.receive(data.bytes);
+  if (data.type === "progress") {
+    const mb = bytes => (bytes / 1e6).toFixed(0);
+    showLoading(`Linux を読み込んでいます（${mb(data.loaded)}${data.total ? ` / ${mb(data.total)}` : ""} MB）`, data.total ? data.loaded / data.total : undefined);
+  }
+  if (data.type === "ready") { vm.clear(); whenReady(); }
+  if (data.type === "error") fail(data.message);
+};
+worker.onerror = event => fail(event.message || "Linux を動かす処理が止まりました");
+vm.onPacket = capture => traffic?.push(capture);
+
+function fail(message) {
+  showLoading(null);
+  setStatus(`${message}。ページを読み込み直してください`, true);
+}
+
+async function openLab(id, { solved = false, first = false } = {}) {
+  busy = true;
+  $("lab").disabled = $("reset").disabled = true;
+  lab = labs.find(item => item.id === id) ?? labs[0];
+  $("lab").value = lab.id;
+  history.replaceState(null, "", `#${lab.id}`);
+  traffic?.stop();
+  traffic = null;
+  for (const terminal of terminals) terminal.view.dispose();
+  terminals = [];
+  active = selected = null;
+  topology.clear();
+  resetEditing();
+  clearPackets();
+  renderTabs();
+  renderInspector();
+  renderLesson();
+  setStatus("");
+  if (intros[lab.id] && !intro.seen(lab.title)) openIntro();
+  else intro.close();
+  if (!first) showLoading("Linux を最初の状態に戻しています");
+  const ready = new Promise(resolve => { whenReady = resolve; });
+  worker.postMessage({ type: first ? "start" : "reset" });
+  await ready;
+  try {
+    await vm.run("", `date -s @${Math.floor(Date.now() / 1000)}`);
+    showLoading("機器を並べて配線しています");
+    network = new Network(vm);
+    await network.build(lab);
+    if (solved) { await network.apply(lab.solution); await network.refresh(); }
+    traffic = new Traffic(network, { onHop, onTunnel, onDrop });
+    topology.show(network, { whole: lab.editable });
+    showLoading(null);
+    setStatus(solved ? "答えを設定しました" : "");
+    busy = false;
+  } catch (error) {
+    fail(error.message);
+  }
+  $("lab").disabled = $("reset").disabled = false;
+}
+
+// 図の IP アドレスを今の状態に合わせる
+let refreshing = false;
+setInterval(async () => {
+  if (busy || refreshing || document.hidden) return;
+  refreshing = true;
+  const current = network;
+  const before = snapshot(current);
+  await current.refresh();
+  if (current === network && !busy) {
+    if (before !== snapshot(current)) topology.draw();
+    if (!$("inspector").hidden) await renderInspector();
+    if ($("show-usage").checked) await renderUsage(current);
+  }
+  refreshing = false;
+}, REFRESH_MS);
+const snapshot = net => JSON.stringify([...net.nodes.values()].map(node => [node.name, [...node.addresses], [...node.down]]));
+
+async function renderUsage(current) {
+  const usage = await current.usage();
+  if (!usage || current !== network || !$("show-usage").checked) return;
+  topology.showUsage(usage.nodes);
+  const others = Math.max(0, usage.cpu - [...usage.nodes.values()].reduce((sum, node) => sum + node.cpu, 0));
+  const mb = bytes => (bytes / 1e6).toFixed(0);
+  $("usage-total").textContent = `Linux 全体：CPU ${usage.cpu.toFixed(0)}%（うち機器の外 ${others.toFixed(0)}%）、メモリ ${mb(usage.memory)} / ${mb(usage.total)}MB`;
+  $("usage-total").hidden = false;
+}
+
+/* 手順 */
+
+function renderLesson() {
+  const children = [el("h2", { textContent: lab.title }), el("p", { className: "goal", textContent: lab.goal }), el("div", { className: "concept", innerHTML: lab.concept })];
+  if (intros[lab.id]) {
+    const button = el("button", { type: "button", textContent: "導入を読み直す" });
+    button.addEventListener("click", openIntro);
+    children.push(button);
+  }
+  if (lab.steps.length) children.push(el("ol", {}, ...lab.steps.map(renderStep)));
+  if (lab.checks.length) children.push(...renderChecks());
+  if (Object.keys(lab.solution).length) children.push(renderSolution());
+  $("lesson").replaceChildren(...children);
+  $("lesson").scrollTop = 0;
+}
+
+function renderStep(step) {
+  const item = el("li", { className: "step" }, el("h3", { textContent: step.title }), el("p", { innerHTML: step.body }));
+  let previous;
+  for (const [node, command] of step.commands) {
+    if (node !== previous) item.append(el("p", { className: "command-node", textContent: `${node} で実行` }));
+    previous = node;
+    item.append(commandButton(node, command));
+  }
+  if (step.after) item.append(el("div", { className: "after", innerHTML: `<h4>結果の読み方</h4><p>${step.after}</p>` }));
+  return item;
+}
+
+function commandButton(node, command) {
+  const button = el("button", { type: "button", className: "command", textContent: command, title: `${node} の端末に入力します。Enter で実行します` });
+  button.addEventListener("click", () => {
+    if (busy || !network.nodes.has(node)) return;
+    const terminal = terminals.find(item => item.node === node && item === active) ?? terminals.find(item => item.node === node) ?? openTerminal(node);
+    activate(terminal);
+    terminal.type(command.replace(/\n/g, "\r"));
+  });
+  return button;
+}
+
+function renderChecks() {
+  const list = el("ul", { className: "checks" }, ...lab.checks.map(check => el("li", { textContent: check.label })));
+  const result = el("p", { className: "result" });
+  result.setAttribute("role", "status");
+  const button = el("button", { type: "button", className: "primary", textContent: "できたか確かめる" });
+  button.addEventListener("click", async () => {
+    if (busy) return;
+    const [current, currentNetwork] = [lab, network];
+    button.disabled = true;
+    result.textContent = "確かめています";
+    for (const item of list.children) item.className = "";
+    let passed = 0;
+    for (const [i, check] of current.checks.entries()) {
+      list.children[i].className = "running";
+      const outcome = await currentNetwork.check(check);
+      if (network !== currentNetwork) return;
+      list.children[i].className = outcome.passed ? "passed" : "failed";
+      passed += outcome.passed;
+    }
+    button.disabled = false;
+    const complete = passed === current.checks.length;
+    result.textContent = complete ? "すべてできました" : `${current.checks.length} 項目のうち ${passed} 項目ができています`;
+    if (complete) {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify([...passedLabs().add(current.id)]));
+      renderLabOptions();
+    }
+  });
+  return [el("h3", { textContent: "できたか確かめる" }), list, button, result];
+}
+
+function renderSolution() {
+  const body = el("details", {}, el("summary", { textContent: "答えを見る" }));
+  if (lab.solutionNote) body.append(el("p", { textContent: lab.solutionNote }));
+  for (const [node, commands] of Object.entries(lab.solution)) {
+    body.append(el("p", { className: "command-node", textContent: node === "*" ? "機器の外側" : node }));
+    if (node === "*") body.append(el("pre", { className: "command", textContent: commands.join("\n") }));
+    else body.append(...commands.map(command => commandButton(node, command)));
+  }
+  const button = el("button", { type: "button", textContent: "最初に戻して答えを設定する" });
+  button.addEventListener("click", () => { if (!busy) openLab(lab.id, { solved: true }); });
+  body.append(button);
+  return body;
+}
+
+function renderLabOptions() {
+  const passed = passedLabs();
+  const groups = Map.groupBy(labs, item => item.group);
+  $("lab").replaceChildren(...[...groups].map(([label, items]) => {
+    const group = el("optgroup", { label });
+    group.append(...items.map(item => el("option", { value: item.id, textContent: `${passed.has(item.id) ? "✓ " : ""}${item.title}` })));
+    return group;
+  }));
+  if (lab) $("lab").value = lab.id;
+}
+
+/* 端末 */
+
+const ALT = navigator.platform.startsWith("Mac") ? "⌥" : "Alt+";
+
+// Alt+1〜9 で番号の端末へ、Alt+左右で隣の端末へ移る。Mac では Option が Alt にあたる
+addEventListener("keydown", event => {
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !terminals.length || intro.isOpen) return;
+  const digit = event.code.match(/^(?:Digit|Numpad)([1-9])$/)?.[1];
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  if (!digit && !step) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const target = digit ? terminals[digit - 1] : terminals.at((terminals.indexOf(active) + step) % terminals.length);
+  if (target) activate(target);
+}, { capture: true });
+
+function selectNode(name) {
+  if (busy) return;
+  selected = name;
+  topology.select(name);
+  $("remove").disabled = false;
+  activate(terminals.find(item => item.node === name) ?? openTerminal(name));
+  renderInspector();
+}
+
+function openTerminal(node) {
+  $("terminals").querySelector(".empty")?.remove();
+  const number = terminals.filter(item => item.node === node).length + 1;
+  const title = number > 1 ? `${node} (${number})` : node;
+  const view = new Terminal($("terminals"), title);
+  const terminal = { node, title, view };
+  let started = false, queued = "";
+  const session = vm.openTerminal(node, {
+    onData: bytes => {
+      view.write(bytes);
+      if (started) return;
+      started = true;
+      session.write(queued);
+    },
+    onExit: () => closeTerminal(terminal),
+  });
+  // シェルが起動して最初のプロンプトを出すまでの入力は、ためておく
+  terminal.type = text => { if (started) session.write(text); else queued += text; };
+  terminal.close = () => session.close();
+  view.onInput = terminal.type;
+  view.onResize = (cols, rows) => session.resize(cols, rows);
+  session.resize(view.cols, view.rows);
+  terminals.push(terminal);
+  return terminal;
+}
+
+function closeTerminal(terminal) {
+  if (!terminals.includes(terminal)) return;
+  terminal.view.dispose();
+  terminals = terminals.filter(item => item !== terminal);
+  if (active === terminal) activate(terminals.at(-1) ?? null);
+  else renderTabs();
+}
+
+function activate(terminal) {
+  active = terminal;
+  for (const item of terminals) item.view.element.hidden = item !== terminal;
+  renderTabs();
+  if (!terminal) return;
+  terminal.view.fit();
+  terminal.view.focus();
+  selected = terminal.node;
+  topology.select(terminal.node);
+}
+
+function renderTabs() {
+  const tabs = terminals.map((terminal, i) => {
+    const tab = el("button", { type: "button", textContent: terminal.title });
+    if (i < 9) tab.append(el("kbd", { textContent: `${ALT}${i + 1}` }));
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", terminal === active);
+    tab.addEventListener("click", () => activate(terminal));
+    return tab;
+  });
+  if (active) {
+    const more = el("button", { type: "button", className: "quiet", textContent: "同じ機器の端末を足す" });
+    more.addEventListener("click", () => activate(openTerminal(active.node)));
+    const close = el("button", { type: "button", textContent: "閉じる" });
+    close.addEventListener("click", () => active.close());
+    tabs.push(more, close);
+  } else if (!$("terminals").querySelector(".empty")) {
+    $("terminals").append(el("p", { className: "empty", textContent: "図の機器を選ぶと、ここに端末が開きます。" }));
+  }
+  $("terminal-tabs").replaceChildren(...tabs);
+  $("terminal-tabs").querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+/* パケット */
+
+const hidden = packet => (packet.kind === "arp" && !$("show-arp").checked) || (packet.hello && !$("show-hello").checked);
+
+function onHop(hop) {
+  if (hidden(hop.packet)) return;
+  topology.addHop(hop, () => addRow(hop.packet, `${hop.from.name} → ${hop.to.name}`));
+}
+
+function onTunnel({ node, iface, packet }) {
+  if (hidden(packet)) return;
+  topology.addNote(node, `${iface}: 中身を暗号化して送ります`, "tunnel", () => addRow(packet, `${node.name} の ${iface}`));
+}
+
+function onDrop({ node, packet, reason }) {
+  if (hidden(packet) && packet.kind !== "arp") return;
+  topology.addNote(node, reason, "drop", () => addRow(packet, node.name, reason));
+}
+
+function addRow(packet, where, reason) {
+  const scroller = $("packet-rows").closest(".scroll");
+  const atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 40;
+  const row = el("tr", { className: reason ? "drop" : "", tabIndex: 0 },
+    el("td", { textContent: where }),
+    el("td", {}, el("span", { className: `badge ${packet.kind}`, textContent: packet.label })),
+    el("td", { textContent: reason ? `${packet.kind === "arp" || reason.startsWith("届きました") ? "" : "破棄："}${reason}` : `${packet.vlan ? `VLAN ${packet.vlan} ` : ""}${packet.info}` }),
+    el("td", { textContent: packet.src }), el("td", { textContent: packet.dst }));
+  const choose = () => {
+    $("packet-rows").querySelector(".chosen")?.classList.remove("chosen");
+    row.classList.add("chosen");
+    renderPacket(packet, where, reason);
+  };
+  row.addEventListener("click", choose);
+  row.addEventListener("keydown", event => { if (event.key === "Enter") choose(); });
+  $("packet-rows").append(row);
+  while ($("packet-rows").children.length > MAX_ROWS) $("packet-rows").firstChild.remove();
+  if (atBottom) scroller.scrollTop = scroller.scrollHeight;
+}
+
+function renderPacket(packet, where, reason) {
+  $("packet-detail").hidden = false;
+  $("packet-detail").replaceChildren(
+    el("strong", { textContent: `${where}、${packet.length} バイト${reason ? `、${reason}` : ""}` }),
+    ...packet.layers.map(([name, fields]) => el("div", { className: "layer" }, el("strong", { textContent: name }),
+      el("dl", {}, ...fields.map(([key, value]) => el("div", {}, el("dt", { textContent: key }), el("dd", { textContent: value })))))));
+}
+
+function clearPackets() {
+  $("packet-rows").replaceChildren();
+  $("packet-detail").hidden = true;
+}
+
+/* 機器の状態 */
+
+const SECTIONS = [
+  ["IP アドレス", "ip -br -4 addr"], ["経路", "ip route"], ["ARP の表", "ip neigh"], ["ブリッジ", "bridge link"],
+  ["NAT とファイアウォール", "nft list ruleset"], ["WireGuard", "wg show 2>/dev/null"], ["OSPF のネイバー", "pidof ospfd >/dev/null && vtysh -c 'show ip ospf neighbor'"],
+];
+
+async function renderInspector() {
+  if ($("inspector").hidden) return;
+  if (!selected) { $("inspector").replaceChildren(el("p", { className: "empty", textContent: "図の機器を選ぶと、経路や NAT の設定が出ます。" })); return; }
+  const name = selected;
+  const { output } = await vm.run(name, SECTIONS.map(([, command]) => `${command}; echo '@@'`).join("; "));
+  if (name !== selected) return;
+  const parts = output.split("@@\n");
+  $("inspector").replaceChildren(el("strong", { textContent: name }), ...SECTIONS.flatMap(([title], i) => {
+    const text = parts[i]?.trim();
+    return text ? [el("h3", { textContent: title }), el("pre", { textContent: text })] : [];
+  }));
+}
+
+function showPanel(name) {
+  for (const panel of ["packets", "inspector"]) {
+    $(panel).hidden = panel !== name;
+    $(`tab-${panel}`).setAttribute("aria-selected", panel === name);
+  }
+  $("clear-packets").hidden = name !== "packets";
+  if (!busy) renderInspector();
+}
+
+/* 自由な配線 */
+
+function resetEditing() {
+  $("edit").hidden = !lab.editable;
+  $("remove").disabled = true;
+  setConnecting(false);
+}
+
+function setConnecting(on) {
+  Object.assign(editing, { connecting: on, first: null });
+  $("connect").setAttribute("aria-pressed", on);
+  if (lab.editable) setStatus(on ? "つなぐ機器を 2 つ順に選んでください" : "");
+}
+
+async function edit(action) {
+  if (busy) return;
+  busy = true;
+  try {
+    await action();
+    await network.refresh();
+    setStatus("");
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+  busy = false;
+  topology.draw();
+}
+
+function pickEnd(node) {
+  if (!editing.first) {
+    editing.first = node;
+    topology.select(node.name);
+    setStatus(`${node.name} とつなぐ機器を選んでください`);
+    return;
+  }
+  const first = editing.first;
+  if (first === node) return;
+  setConnecting(false);
+  edit(() => network.addLink(first.name, node.name));
+}
+
+function addNode(kind) {
+  edit(async () => {
+    let number = 1;
+    while (network.nodes.has(`${kind}${number}`)) number++;
+    const count = network.nodes.size;
+    await network.addNode(`${kind}${number}`, kind, { x: 150 + (count % 4) * 235, y: 90 + (Math.floor(count / 4) % 3) * 160 });
+  });
+}
+
+function removeSelected() {
+  const node = network.nodes.get(selected);
+  if (!node) return;
+  for (const terminal of terminals.filter(item => item.node === node.name)) closeTerminal(terminal);
+  selected = null;
+  $("remove").disabled = true;
+  edit(() => network.removeNode(node));
+}
+
+/* 操作の受け付け */
+
+$("lab").addEventListener("change", event => openLab(event.target.value));
+$("reset").addEventListener("click", () => openLab(lab.id));
+$("speed").addEventListener("change", event => { topology.hopMs = Number(event.target.value); });
+$("pause").addEventListener("click", () => {
+  topology.setPaused(!topology.paused);
+  $("pause").setAttribute("aria-pressed", topology.paused);
+  $("step").disabled = !topology.paused;
+});
+$("show-usage").addEventListener("change", event => {
+  if (event.target.checked) return;
+  topology.showUsage(null);
+  $("usage-total").hidden = true;
+});
+$("step").addEventListener("click", () => topology.step());
+$("clear-packets").addEventListener("click", clearPackets);
+$("tab-packets").addEventListener("click", () => showPanel("packets"));
+$("tab-inspector").addEventListener("click", () => showPanel("inspector"));
+for (const button of document.querySelectorAll("[data-add]")) button.addEventListener("click", () => addNode(button.dataset.add));
+$("connect").addEventListener("click", () => setConnecting(!editing.connecting));
+$("remove").addEventListener("click", removeSelected);
+
+renderLabOptions();
+openLab(location.hash.slice(1), { first: true });

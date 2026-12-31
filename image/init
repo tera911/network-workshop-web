@@ -1,0 +1,20 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mkdir -p /proc /sys /dev /tmp
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev 2>/dev/null
+mount -t cgroup2 cgroup /sys/fs/cgroup
+mkdir /sys/fs/cgroup/nodes
+echo +memory > /sys/fs/cgroup/cgroup.subtree_control
+echo +memory > /sys/fs/cgroup/nodes/cgroup.subtree_control
+mkdir -p /dev/pts /run/netns /nodes
+mount -t devpts devpts /dev/pts
+mount -t tmpfs run /run
+mkdir -p /run/netns
+for m in af_packet veth bridge 8021q nf_tables nf_conntrack nft_ct nft_masq nft_nat nft_redir nft_chain_nat nft_reject_ipv4 nft_reject_inet nft_log wireguard; do
+  modprobe $m || echo "modprobe $m failed"
+done
+hostname lab
+echo "init done"
+exec /sbin/agent /dev/hvc0
